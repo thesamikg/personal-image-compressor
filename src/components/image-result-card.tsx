@@ -17,6 +17,10 @@ export function ImageResultCard({
   onRemove,
 }: ImageResultCardProps) {
   const canDownload = image.status === "done" && image.compressedBlob;
+  const dimensions =
+    image.compressedWidth && image.compressedHeight
+      ? `${image.compressedWidth} x ${image.compressedHeight}`
+      : "...";
 
   const handleDownload = () => {
     if (!image.compressedBlob || !image.compressedName) {
@@ -73,11 +77,17 @@ export function ImageResultCard({
             <p>{image.error || "Compression failed."}</p>
           </div>
         ) : (
-          <dl className="grid grid-cols-3 divide-x divide-[#eaecf0] text-sm">
+          <dl className="grid grid-cols-4 divide-x divide-[#eaecf0] text-sm">
             <div>
               <dt className="text-[11px] text-[#98a2b3]">Original</dt>
               <dd className="mt-1 font-mono text-xs font-medium text-[#344054]">
                 {formatBytes(image.file.size)}
+              </dd>
+            </div>
+            <div className="pl-3">
+              <dt className="text-[11px] text-[#98a2b3]">Pixels</dt>
+              <dd className="mt-1 font-mono text-xs font-medium text-[#344054]">
+                {dimensions}
               </dd>
             </div>
             <div className="pl-3">
