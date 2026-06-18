@@ -14,11 +14,16 @@ export interface ImageItem {
   file: File;
   originalUrl: string;
   compressedBlob?: Blob;
-  compressedUrl?: string;
   compressedName?: string;
   reduction?: number;
   status: CompressionStatus;
   error?: string;
+}
+
+export interface AddFilesResult {
+  addedCount: number;
+  rejectedCount: number;
+  errors: string[];
 }
 
 export interface ToastMessage {

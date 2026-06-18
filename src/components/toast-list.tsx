@@ -11,15 +11,15 @@ interface ToastListProps {
 const toneStyles = {
   success: {
     icon: CheckCircle2,
-    className: "border-emerald-200 bg-emerald-50 text-emerald-950",
+    className: "border-[#abefc6] bg-white text-[#085d3a]",
   },
   error: {
     icon: TriangleAlert,
-    className: "border-red-200 bg-red-50 text-red-950",
+    className: "border-[#fecdca] bg-white text-[#912018]",
   },
   info: {
     icon: Info,
-    className: "border-sky-200 bg-sky-50 text-sky-950",
+    className: "border-[#b2ddff] bg-white text-[#175cd3]",
   },
 };
 
@@ -32,9 +32,9 @@ export function ToastList({ toasts, onDismiss }: ToastListProps) {
 
         return (
           <div
-            className={`flex items-start gap-3 rounded-lg border px-4 py-3 shadow-sm ${tone.className}`}
+            className={`animate-fade-up flex items-start gap-3 rounded-lg border px-4 py-3 shadow-[0_16px_40px_rgba(16,24,40,0.12)] ${tone.className}`}
             key={toast.id}
-            role="status"
+            role={toast.tone === "error" ? "alert" : "status"}
           >
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <p className="min-w-0 flex-1 text-sm font-medium">{toast.title}</p>

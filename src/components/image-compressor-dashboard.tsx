@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
+import { ImageIcon, LockKeyhole, ShieldCheck, Sparkles } from "lucide-react";
 import { BulkActions } from "@/components/bulk-actions";
 import { ImageResultCard } from "@/components/image-result-card";
 import { SettingsPanel } from "@/components/settings-panel";
@@ -15,13 +15,14 @@ export function ImageCompressorDashboard() {
     isCompressing,
     items,
     removeAll,
+    removeItem,
     settings,
     setSettings,
   } = useImageCompressor();
   const { dismissToast, showToast, toasts } = useToast();
 
-  const handleFilesSelected = (files: FileList | File[]) => {
-    const result = addFiles(files);
+  const handleFilesSelected = async (files: FileList | File[]) => {
+    const result = await addFiles(files);
 
     if (result.addedCount > 0) {
       showToast({
@@ -30,44 +31,83 @@ export function ImageCompressorDashboard() {
       });
     }
 
-    if (result.rejectedCount > 0) {
+    if (result.errors.length > 0) {
       showToast({
-        title: `${result.rejectedCount} unsupported file${result.rejectedCount === 1 ? "" : "s"} skipped.`,
+        title:
+          result.errors.length === 1
+            ? result.errors[0]
+            : `${result.rejectedCount} files skipped. ${result.errors[0]}`,
         tone: "error",
       });
     }
   };
 
-  const completedCount = items.filter((item) => item.status === "done").length;
-  const progress = items.length > 0 ? (completedCount / items.length) * 100 : 0;
+  const processedCount = items.filter(
+    (item) => item.status === "done" || item.status === "error",
+  ).length;
+  const progress = items.length > 0 ? (processedCount / items.length) * 100 : 0;
 
   return (
     <>
       <ToastList onDismiss={dismissToast} toasts={toasts} />
-      <main className="min-h-screen bg-zinc-50 text-zinc-950">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-          <header className="flex flex-col gap-3 border-b border-zinc-200 pb-6">
-            <div>
-              <h1 className="text-3xl font-semibold tracking-normal text-zinc-950 sm:text-4xl">
-                Personal Image Compressor
-              </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-base">
-                Compress JPG, PNG, and WebP images directly in your browser.
-                Files never leave your device.
-              </p>
+      <main className="min-h-screen bg-[#f5f7fb] text-[#101828]">
+        <div className="mx-auto w-full max-w-[1480px] px-4 pb-14 pt-5 sm:px-6 lg:px-8">
+          <header className="mb-6 flex items-center justify-between rounded-lg border border-white/80 bg-white/75 px-4 py-3 shadow-[0_10px_35px_rgba(16,24,40,0.05)] backdrop-blur sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#101828] text-white shadow-[0_8px_18px_rgba(16,24,40,0.18)]">
+                <ImageIcon aria-hidden className="size-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#101828] sm:text-base">
+                  Personal Image Compressor
+                </p>
+                <p className="hidden text-xs text-[#98a2b3] sm:block">
+                  Your private image workspace
+                </p>
+              </div>
             </div>
-            <div className="inline-flex w-fit items-center gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900">
-              <ShieldCheck aria-hidden className="size-4" />
-              Fully client-side processing
+            <div className="inline-flex items-center gap-2 rounded-lg bg-[#eefbf6] px-3 py-2 text-xs font-semibold text-[#087443]">
+              <LockKeyhole aria-hidden className="size-3.5" />
+              <span className="hidden sm:inline">Files stay on device</span>
+              <span className="sm:hidden">Private</span>
             </div>
           </header>
 
-          <UploadDropzone onFilesSelected={handleFilesSelected} />
-
-          <SettingsPanel onChange={setSettings} settings={settings} />
+          <section className="animate-fade-up mb-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+            <div className="flex flex-col gap-5 lg:sticky lg:top-5 lg:self-start">
+              <div className="px-1 py-2">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-lg bg-[#eaf4ff] px-2.5 py-1.5 text-xs font-semibold text-[#2f80ed]">
+                  <Sparkles aria-hidden className="size-3.5" />
+                  Smart compression
+                </div>
+                <h1 className="max-w-sm text-3xl font-semibold leading-tight text-[#101828] sm:text-4xl">
+                  Smaller images,
+                  <br />
+                  same visual impact.
+                </h1>
+                <p className="mt-4 max-w-sm text-sm leading-6 text-[#667085]">
+                  Fine-tune quality and dimensions while every image stays
+                  completely private in your browser.
+                </p>
+              </div>
+              <SettingsPanel onChange={setSettings} settings={settings} />
+              <div className="hidden items-start gap-3 px-2 text-xs leading-5 text-[#667085] lg:flex">
+                <ShieldCheck
+                  aria-hidden
+                  className="mt-0.5 size-4 shrink-0 text-[#12b76a]"
+                />
+                Compression begins automatically and updates whenever a setting
+                changes.
+              </div>
+            </div>
+            <UploadDropzone onFilesSelected={handleFilesSelected} />
+          </section>
 
           {items.length > 0 ? (
-            <section className="space-y-4" aria-label="Compression results">
+            <section
+              className="animate-fade-up space-y-5 border-t border-[#e4e7ec] pt-8"
+              aria-label="Compression results"
+            >
               <BulkActions
                 images={items}
                 isCompressing={isCompressing}
@@ -77,6 +117,12 @@ export function ImageCompressorDashboard() {
                     tone: "success",
                   })
                 }
+                onError={(message) =>
+                  showToast({
+                    title: message,
+                    tone: "error",
+                  })
+                }
                 onRemoveAll={() => {
                   removeAll();
                   showToast({ title: "All images removed.", tone: "info" });
@@ -84,29 +130,35 @@ export function ImageCompressorDashboard() {
               />
 
               {isCompressing ? (
-                <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+                <div className="rounded-lg border border-[#dbeafe] bg-[#f4f9ff] p-4">
                   <div className="mb-2 flex items-center justify-between text-sm">
-                    <span className="font-medium text-zinc-800">
-                      Compressing images
+                    <span className="font-medium text-[#344054]">
+                      Optimizing your images
                     </span>
-                    <span className="font-mono text-xs text-zinc-500">
-                      {completedCount}/{items.length}
+                    <span className="font-mono text-xs text-[#667085]">
+                      {processedCount}/{items.length}
                     </span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-zinc-100">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[#dbeafe]">
                     <div
-                      className="h-full rounded-full bg-teal-600 transition-all"
+                      aria-label="Compression progress"
+                      aria-valuemax={items.length}
+                      aria-valuemin={0}
+                      aria-valuenow={processedCount}
+                      className="h-full rounded-full bg-[#2f80ed] transition-all duration-300"
+                      role="progressbar"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
                 </div>
               ) : null}
 
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {items.map((item) => (
                   <ImageResultCard
                     image={item}
                     key={item.id}
+                    onRemove={() => removeItem(item.id)}
                     onDownload={() =>
                       showToast({
                         title: `${item.file.name} downloaded.`,
@@ -118,14 +170,9 @@ export function ImageCompressorDashboard() {
               </div>
             </section>
           ) : (
-            <section className="rounded-xl border border-zinc-200 bg-white p-8 text-center shadow-sm">
-              <h2 className="text-base font-semibold text-zinc-950">
-                No images added
-              </h2>
-              <p className="mt-2 text-sm text-zinc-600">
-                Upload one image or a batch of images to preview compression
-                results here.
-              </p>
+            <section className="flex items-center justify-between border-t border-[#e4e7ec] px-1 pt-6 text-xs text-[#98a2b3]">
+              <span>JPG · PNG · WebP</span>
+              <span>Up to 100 images per session</span>
             </section>
           )}
         </div>

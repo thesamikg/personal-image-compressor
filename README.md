@@ -1,6 +1,6 @@
 # Personal Image Compressor
 
-A private, browser-based image compression tool built with Next.js 15/16 App Router, TypeScript, Tailwind CSS, `browser-image-compression`, and JSZip. Images are processed fully client-side and never leave the user's device.
+A private, browser-based image compression tool built with Next.js 15 App Router, TypeScript, Tailwind CSS, `browser-image-compression`, and JSZip. Images are processed fully client-side and never leave the user's device.
 
 ## Features
 
@@ -15,6 +15,8 @@ A private, browser-based image compression tool built with Next.js 15/16 App Rou
 - Individual downloads and bulk ZIP download
 - Progress indicators, loading states, errors, and success notifications
 - Limited parallel compression to keep large batches responsive
+- File signature validation and bounded batch sizes to protect browser memory
+- Per-image removal for releasing memory during large batches
 
 ## Installation
 
@@ -89,5 +91,7 @@ src/
 
 ```bash
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```

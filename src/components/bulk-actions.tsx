@@ -1,14 +1,17 @@
 "use client";
 
 import JSZip from "jszip";
-import { Download, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Download, Loader2, Trash2 } from "lucide-react";
 import { downloadBlob } from "@/lib/file-utils";
+import { getUniqueZipName } from "@/lib/zip-utils";
 import type { ImageItem } from "@/types/image-compressor";
 
 interface BulkActionsProps {
   images: ImageItem[];
   isCompressing: boolean;
   onDownloaded: () => void;
+  onError: (message: string) => void;
   onRemoveAll: () => void;
 }
 
@@ -16,82 +19,82 @@ export function BulkActions({
   images,
   isCompressing,
   onDownloaded,
+  onError,
   onRemoveAll,
 }: BulkActionsProps) {
+  const [isCreatingZip, setIsCreatingZip] = useState(false);
   const completedImages = images.filter(
     (image) => image.status === "done" && image.compressedBlob,
   );
-  const canDownload = completedImages.length > 0 && !isCompressing;
+  const canDownload =
+    completedImages.length > 0 && !isCompressing && !isCreatingZip;
 
   const downloadAll = async () => {
-    const zip = new JSZip();
-    const usedNames = new Set<string>();
+    setIsCreatingZip(true);
 
-    completedImages.forEach((image) => {
-      if (image.compressedBlob && image.compressedName) {
-        const uniqueName = getUniqueZipName(image.compressedName, usedNames);
-        zip.file(uniqueName, image.compressedBlob);
-      }
-    });
+    try {
+      const zip = new JSZip();
+      const usedNames = new Set<string>();
 
-    const blob = await zip.generateAsync({ type: "blob" });
-    downloadBlob(blob, "compressed-images.zip");
-    onDownloaded();
+      completedImages.forEach((image) => {
+        if (image.compressedBlob && image.compressedName) {
+          const uniqueName = getUniqueZipName(image.compressedName, usedNames);
+          zip.file(uniqueName, image.compressedBlob);
+        }
+      });
+
+      const blob = await zip.generateAsync({
+        compression: "STORE",
+        streamFiles: true,
+        type: "blob",
+      });
+      downloadBlob(blob, "compressed-images.zip");
+      onDownloaded();
+    } catch {
+      onError("The ZIP archive could not be created. Try downloading images individually.");
+    } finally {
+      setIsCreatingZip(false);
+    }
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-sm font-medium text-zinc-950">
-          {images.length} image{images.length === 1 ? "" : "s"} loaded
+        <p className="text-xs font-semibold uppercase text-[#2f80ed]">
+          Compressed library
         </p>
-        <p className="text-xs text-zinc-500">
-          {completedImages.length} ready for download
+        <p className="mt-1 text-2xl font-semibold text-[#101828]">
+          {images.length} image{images.length === 1 ? "" : "s"} in this session
+        </p>
+        <p className="mt-1 text-sm text-[#667085]">
+          {completedImages.length} optimized and ready
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex gap-2">
         <button
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 text-sm font-medium text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-zinc-300"
+          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[#101828] px-4 text-sm font-semibold text-white shadow-[0_8px_18px_rgba(16,24,40,0.14)] transition hover:-translate-y-0.5 hover:bg-[#1d2939] disabled:cursor-not-allowed disabled:bg-[#d0d5dd] disabled:shadow-none sm:flex-none"
           disabled={!canDownload}
           onClick={downloadAll}
           type="button"
         >
-          <Download aria-hidden className="size-4" />
-          Download ZIP
+          {isCreatingZip ? (
+            <Loader2 aria-hidden className="size-4 animate-spin" />
+          ) : (
+            <Download aria-hidden className="size-4" />
+          )}
+          {isCreatingZip ? "Creating ZIP" : "Download ZIP"}
         </button>
         <button
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:text-zinc-400"
+          className="inline-flex size-11 items-center justify-center rounded-lg border border-[#d0d5dd] bg-white text-[#667085] transition hover:border-[#fda29b] hover:bg-[#fff5f4] hover:text-[#d92d20] disabled:cursor-not-allowed disabled:text-[#d0d5dd]"
           disabled={images.length === 0}
           onClick={onRemoveAll}
           type="button"
         >
           <Trash2 aria-hidden className="size-4" />
-          Remove all
+          <span className="sr-only">Remove all</span>
         </button>
       </div>
     </div>
   );
-}
-
-function getUniqueZipName(fileName: string, usedNames: Set<string>) {
-  if (!usedNames.has(fileName)) {
-    usedNames.add(fileName);
-    return fileName;
-  }
-
-  const extensionIndex = fileName.lastIndexOf(".");
-  const baseName =
-    extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
-  const extension = extensionIndex > 0 ? fileName.slice(extensionIndex) : "";
-  let counter = 2;
-  let candidate = `${baseName}-${counter}${extension}`;
-
-  while (usedNames.has(candidate)) {
-    counter += 1;
-    candidate = `${baseName}-${counter}${extension}`;
-  }
-
-  usedNames.add(candidate);
-  return candidate;
 }

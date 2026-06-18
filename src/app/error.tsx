@@ -3,7 +3,6 @@
 import { RotateCcw, TriangleAlert } from "lucide-react";
 
 export default function Error({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -19,7 +18,8 @@ export default function Error({
           Something went wrong
         </h1>
         <p className="mt-2 text-sm leading-6 text-zinc-600">
-          {error.message || "The compressor could not recover automatically."}
+          The compressor could not recover automatically. Reload the page or try
+          again.
         </p>
         <button
           className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-zinc-950 px-4 text-sm font-medium text-white transition hover:bg-zinc-800"

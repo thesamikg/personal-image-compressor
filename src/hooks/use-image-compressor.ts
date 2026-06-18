@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { compressImage } from "@/lib/compress-image";
-import { isSupportedImage } from "@/lib/file-utils";
-import type { CompressionSettings, ImageItem } from "@/types/image-compressor";
+import { validateFiles } from "@/lib/upload-validation";
+import type {
+  AddFilesResult,
+  CompressionSettings,
+  ImageItem,
+} from "@/types/image-compressor";
 
 const MAX_PARALLEL_COMPRESSIONS = 4;
 
@@ -13,12 +17,6 @@ const DEFAULT_SETTINGS: CompressionSettings = {
   maxHeight: 1080,
   outputFormat: "original",
 };
-
-function revokeCompressedUrl(item: ImageItem) {
-  if (item.compressedUrl) {
-    URL.revokeObjectURL(item.compressedUrl);
-  }
-}
 
 function createImageItem(file: File): ImageItem {
   return {
@@ -57,6 +55,8 @@ export function useImageCompressor() {
   const [isCompressing, setIsCompressing] = useState(false);
   const generationRef = useRef(0);
   const itemsRef = useRef<ImageItem[]>([]);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const settingsSignatureRef = useRef("");
   const itemSignature = useMemo(
     () => items.map((item) => item.id).join("|"),
     [items],
@@ -66,39 +66,58 @@ export function useImageCompressor() {
     itemsRef.current = items;
   }, [items]);
 
-  const addFiles = useCallback((fileList: FileList | File[]) => {
-    const files = Array.from(fileList);
-    const supported = files.filter(isSupportedImage);
-    const rejectedCount = files.length - supported.length;
+  const addFiles = useCallback(
+    async (fileList: FileList | File[]): Promise<AddFilesResult> => {
+      const currentItems = itemsRef.current;
+      const { accepted, errors, rejectedCount } = await validateFiles(fileList, {
+        currentBytes: currentItems.reduce((total, item) => total + item.file.size, 0),
+        currentCount: currentItems.length,
+      });
 
-    if (supported.length > 0) {
-      setItems((current) => [...current, ...supported.map(createImageItem)]);
-    }
+      if (accepted.length > 0) {
+        setItems((current) => [...current, ...accepted.map(createImageItem)]);
+      }
 
-    return {
-      addedCount: supported.length,
-      rejectedCount,
-    };
-  }, []);
+      return {
+        addedCount: accepted.length,
+        errors,
+        rejectedCount,
+      };
+    },
+    [],
+  );
 
   const removeAll = useCallback(() => {
     generationRef.current += 1;
+    abortControllerRef.current?.abort();
     setItems((current) => {
       current.forEach((item) => {
         URL.revokeObjectURL(item.originalUrl);
-        revokeCompressedUrl(item);
       });
 
       return [];
     });
   }, []);
 
+  const removeItem = useCallback((id: string) => {
+    setItems((current) =>
+      current.filter((item) => {
+        if (item.id === id) {
+          URL.revokeObjectURL(item.originalUrl);
+          return false;
+        }
+
+        return true;
+      }),
+    );
+  }, []);
+
   useEffect(() => {
     return () => {
       itemsRef.current.forEach((item) => {
         URL.revokeObjectURL(item.originalUrl);
-        revokeCompressedUrl(item);
       });
+      abortControllerRef.current?.abort();
     };
   }, []);
 
@@ -110,24 +129,35 @@ export function useImageCompressor() {
 
     const generation = generationRef.current + 1;
     generationRef.current = generation;
+    abortControllerRef.current?.abort();
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+    const settingsSignature = JSON.stringify(settings);
+    const settingsChanged = settingsSignatureRef.current !== settingsSignature;
+    settingsSignatureRef.current = settingsSignature;
     const timeout = window.setTimeout(() => {
       setIsCompressing(true);
+      const sourceItems = settingsChanged
+        ? itemsRef.current
+        : itemsRef.current.filter((item) => item.status !== "done");
+      const sourceIds = new Set(sourceItems.map((item) => item.id));
+
       setItems((current) =>
         current.map((item) => {
-          revokeCompressedUrl(item);
+          if (!sourceIds.has(item.id)) {
+            return item;
+          }
+
           return {
             ...item,
             compressedBlob: undefined,
             compressedName: undefined,
-            compressedUrl: undefined,
             error: undefined,
             reduction: undefined,
             status: "queued",
           };
         }),
       );
-
-      const sourceItems = itemsRef.current;
 
       void runWithConcurrency(
         sourceItems,
@@ -146,13 +176,16 @@ export function useImageCompressor() {
           );
 
           try {
-            const result = await compressImage(item.file, settings);
+            const result = await compressImage(
+              item.file,
+              settings,
+              abortController.signal,
+            );
 
             if (generationRef.current !== generation) {
               return;
             }
 
-            const compressedUrl = URL.createObjectURL(result.blob);
             const reduction = Math.round(
               (1 - result.blob.size / item.file.size) * 100,
             );
@@ -163,13 +196,10 @@ export function useImageCompressor() {
                   return currentItem;
                 }
 
-                revokeCompressedUrl(currentItem);
-
                 return {
                   ...currentItem,
                   compressedBlob: result.blob,
                   compressedName: result.name,
-                  compressedUrl,
                   reduction,
                   status: "done",
                 };
@@ -177,6 +207,10 @@ export function useImageCompressor() {
             );
           } catch (error) {
             if (generationRef.current !== generation) {
+              return;
+            }
+
+            if (error instanceof DOMException && error.name === "AbortError") {
               return;
             }
 
@@ -205,6 +239,7 @@ export function useImageCompressor() {
 
     return () => {
       window.clearTimeout(timeout);
+      abortController.abort();
     };
   }, [itemSignature, items.length, settings]);
 
@@ -213,6 +248,7 @@ export function useImageCompressor() {
     isCompressing,
     items,
     removeAll,
+    removeItem,
     settings,
     setSettings,
   };

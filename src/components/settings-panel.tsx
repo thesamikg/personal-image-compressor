@@ -1,7 +1,8 @@
 "use client";
 
 import type { ChangeEvent } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Maximize2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { MAX_IMAGE_DIMENSION, sanitizeDimension } from "@/lib/file-utils";
 import type {
   CompressionSettings,
   OutputFormat,
@@ -31,28 +32,36 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
     (key: "maxWidth" | "maxHeight") =>
     (event: ChangeEvent<HTMLInputElement>) => {
       const value = Number(event.target.value);
-      updateSetting(key, Number.isFinite(value) ? Math.max(1, value) : 1);
+      updateSetting(key, sanitizeDimension(value));
     };
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center gap-2">
-        <SlidersHorizontal aria-hidden className="size-5 text-teal-700" />
-        <h2 className="text-base font-semibold text-zinc-950">
-          Compression settings
-        </h2>
+    <section className="rounded-lg border border-[#e4e7ec] bg-white p-5 shadow-[0_14px_40px_rgba(16,24,40,0.06)] sm:p-6">
+      <div className="mb-7 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-[#eaf4ff] text-[#2f80ed]">
+            <SlidersHorizontal aria-hidden className="size-[18px]" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-[#101828]">
+              Compression options
+            </h2>
+            <p className="mt-0.5 text-xs text-[#98a2b3]">Updates automatically</p>
+          </div>
+        </div>
+        <Sparkles aria-hidden className="size-4 text-[#f79009]" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-4">
-        <label className="lg:col-span-2">
-          <span className="flex items-center justify-between text-sm font-medium text-zinc-800">
+      <div className="space-y-6">
+        <label className="block">
+          <span className="flex items-end justify-between text-sm font-medium text-[#344054]">
             Quality
-            <span className="font-mono text-xs text-zinc-500">
+            <span className="font-mono text-2xl font-medium text-[#101828]">
               {Math.round(settings.quality * 100)}%
             </span>
           </span>
           <input
-            className="mt-3 h-2 w-full cursor-pointer accent-teal-600"
+            className="mt-5 h-1.5 w-full cursor-pointer accent-[#2f80ed]"
             max={100}
             min={10}
             onChange={(event) =>
@@ -63,45 +72,70 @@ export function SettingsPanel({ settings, onChange }: SettingsPanelProps) {
           />
         </label>
 
-        <label>
-          <span className="text-sm font-medium text-zinc-800">Max width</span>
-          <input
-            className="mt-2 h-10 w-full rounded-lg border border-zinc-300 px-3 text-sm text-zinc-950 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
-            min={1}
-            onChange={handleNumberChange("maxWidth")}
-            type="number"
-            value={settings.maxWidth}
-          />
-        </label>
+        <div>
+          <span className="mb-3 flex items-center gap-2 text-sm font-medium text-[#344054]">
+            <Maximize2 aria-hidden className="size-4 text-[#98a2b3]" />
+            Maximum dimensions
+          </span>
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <label>
+              <span className="sr-only">Max width</span>
+              <input
+                className="h-12 w-full rounded-lg border border-[#d0d5dd] bg-[#fcfcfd] px-3 text-center font-mono text-sm text-[#101828] outline-none transition focus:border-[#2f80ed] focus:ring-4 focus:ring-[#eaf4ff]"
+                min={1}
+                max={MAX_IMAGE_DIMENSION}
+                onChange={handleNumberChange("maxWidth")}
+                type="number"
+                value={settings.maxWidth}
+              />
+            </label>
+            <span className="text-sm text-[#98a2b3]">×</span>
+            <label>
+              <span className="sr-only">Max height</span>
+              <input
+                className="h-12 w-full rounded-lg border border-[#d0d5dd] bg-[#fcfcfd] px-3 text-center font-mono text-sm text-[#101828] outline-none transition focus:border-[#2f80ed] focus:ring-4 focus:ring-[#eaf4ff]"
+                min={1}
+                max={MAX_IMAGE_DIMENSION}
+                onChange={handleNumberChange("maxHeight")}
+                type="number"
+                value={settings.maxHeight}
+              />
+            </label>
+          </div>
+          <div className="mt-2 flex justify-between px-1 text-[11px] text-[#98a2b3]">
+            <span>Width</span>
+            <span>Height</span>
+          </div>
+        </div>
 
-        <label>
-          <span className="text-sm font-medium text-zinc-800">Max height</span>
-          <input
-            className="mt-2 h-10 w-full rounded-lg border border-zinc-300 px-3 text-sm text-zinc-950 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
-            min={1}
-            onChange={handleNumberChange("maxHeight")}
-            type="number"
-            value={settings.maxHeight}
-          />
-        </label>
-
-        <label className="lg:col-span-2">
-          <span className="text-sm font-medium text-zinc-800">
+        <label className="block">
+          <span className="text-sm font-medium text-[#344054]">
             Output format
           </span>
-          <select
-            className="mt-2 h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-950 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
-            onChange={(event) =>
-              updateSetting("outputFormat", event.target.value as OutputFormat)
-            }
-            value={settings.outputFormat}
-          >
-            {outputFormats.map((format) => (
-              <option key={format.value} value={format.value}>
-                {format.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative mt-2">
+            <select
+              className="h-12 w-full appearance-none rounded-lg border border-[#d0d5dd] bg-[#fcfcfd] px-4 pr-10 text-sm font-medium text-[#101828] outline-none transition focus:border-[#2f80ed] focus:ring-4 focus:ring-[#eaf4ff]"
+              onChange={(event) =>
+                updateSetting("outputFormat", event.target.value as OutputFormat)
+              }
+              value={settings.outputFormat}
+            >
+              {outputFormats.map((format) => (
+                <option key={format.value} value={format.value}>
+                  {format.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden
+              className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-[#98a2b3]"
+            />
+          </div>
+          {settings.outputFormat === "image/png" ? (
+            <p className="mt-2 text-xs leading-5 text-[#667085]">
+              PNG is lossless, so the quality setting has limited effect.
+            </p>
+          ) : null}
         </label>
       </div>
     </section>
