@@ -73,39 +73,35 @@ export function ImageCompressorDashboard() {
             </div>
           </header>
 
-          <section className="animate-fade-up mb-8 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
-            <div className="flex flex-col gap-5 lg:sticky lg:top-5 lg:self-start">
-              <div className="px-1 py-2">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-lg bg-[#eaf4ff] px-2.5 py-1.5 text-xs font-semibold text-[#2f80ed]">
-                  <Sparkles aria-hidden className="size-3.5" />
-                  Smart compression
-                </div>
-                <h1 className="max-w-sm text-3xl font-semibold leading-tight text-[#101828] sm:text-4xl">
-                  Smaller images,
-                  <br />
-                  same visual impact.
-                </h1>
-                <p className="mt-4 max-w-sm text-sm leading-6 text-[#667085]">
-                  Fine-tune quality and dimensions while every image stays
-                  completely private in your browser.
-                </p>
+          <section
+            className="animate-fade-up flex flex-col pb-10 pt-[12vh] sm:pt-[18vh] lg:pt-[21vh]"
+            aria-labelledby="upload-heading"
+          >
+            <div className="mx-auto mb-6 max-w-2xl px-1 text-center">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-lg bg-[#eaf4ff] px-2.5 py-1.5 text-xs font-semibold text-[#2f80ed]">
+                <Sparkles aria-hidden className="size-3.5" />
+                Smart compression
               </div>
-              <SettingsPanel onChange={setSettings} settings={settings} />
-              <div className="hidden items-start gap-3 px-2 text-xs leading-5 text-[#667085] lg:flex">
-                <ShieldCheck
-                  aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-[#12b76a]"
-                />
-                Compression begins automatically and updates whenever a setting
-                changes.
-              </div>
+              <h1
+                className="text-3xl font-semibold leading-tight text-[#101828] sm:text-4xl"
+                id="upload-heading"
+              >
+                Smaller images, same visual impact.
+              </h1>
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-[#667085]">
+                Fine-tune quality and dimensions while every image stays
+                completely private in your browser.
+              </p>
             </div>
-            <UploadDropzone onFilesSelected={handleFilesSelected} />
+
+            <div className="mx-auto w-full max-w-5xl">
+              <UploadDropzone onFilesSelected={handleFilesSelected} />
+            </div>
           </section>
 
           {items.length > 0 ? (
             <section
-              className="animate-fade-up space-y-5 border-t border-[#e4e7ec] pt-8"
+              className="animate-fade-up mx-auto w-full max-w-6xl space-y-6 border-t border-[#e4e7ec] pt-10"
               aria-label="Compression results"
             >
               <BulkActions
@@ -170,11 +166,25 @@ export function ImageCompressorDashboard() {
               </div>
             </section>
           ) : (
-            <section className="flex items-center justify-between border-t border-[#e4e7ec] px-1 pt-6 text-xs text-[#98a2b3]">
+            <section className="mx-auto flex w-full max-w-5xl items-center justify-between border-t border-[#e4e7ec] px-1 pt-6 text-xs text-[#98a2b3]">
               <span>JPG · PNG · WebP</span>
               <span>Up to 100 images per session</span>
             </section>
           )}
+
+          <section className="mx-auto mt-12 grid w-full max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+            <SettingsPanel onChange={setSettings} settings={settings} />
+            <div className="flex items-start gap-3 rounded-lg border border-[#dbeafe] bg-[#f4f9ff] p-4 text-xs leading-5 text-[#667085]">
+              <ShieldCheck
+                aria-hidden
+                className="mt-0.5 size-4 shrink-0 text-[#12b76a]"
+              />
+              <span>
+                Compression begins automatically and updates whenever a setting
+                changes.
+              </span>
+            </div>
+          </section>
         </div>
       </main>
     </>

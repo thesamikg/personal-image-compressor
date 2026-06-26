@@ -4,7 +4,15 @@ import { getCompressedFileName, getOutputMimeType } from "@/lib/file-utils";
 
 interface CompressResult {
   blob: Blob;
+  height: number;
   name: string;
+  width: number;
+}
+
+interface ResizeResult {
+  blob: Blob;
+  height: number;
+  width: number;
 }
 
 function throwIfAborted(signal?: AbortSignal) {
@@ -68,22 +76,35 @@ async function loadImage(file: File) {
   }
 }
 
+export function getConstrainedDimensions(
+  sourceWidth: number,
+  sourceHeight: number,
+  maxWidth: number,
+  maxHeight: number,
+) {
+  const scale = Math.min(1, maxWidth / sourceWidth, maxHeight / sourceHeight);
+
+  return {
+    height: Math.max(1, Math.round(sourceHeight * scale)),
+    width: Math.max(1, Math.round(sourceWidth * scale)),
+  };
+}
+
 async function resizeImage(
   file: File,
   settings: CompressionSettings,
   signal?: AbortSignal,
-) {
+): Promise<ResizeResult> {
   throwIfAborted(signal);
   const image = await loadImage(file);
   try {
     throwIfAborted(signal);
-    const scale = Math.min(
-      1,
-      settings.maxWidth / image.width,
-      settings.maxHeight / image.height,
+    const { height, width } = getConstrainedDimensions(
+      image.width,
+      image.height,
+      settings.maxWidth,
+      settings.maxHeight,
     );
-    const width = Math.max(1, Math.round(image.width * scale));
-    const height = Math.max(1, Math.round(image.height * scale));
     const mimeType = getOutputMimeType(file, settings.outputFormat);
 
     const canvas = document.createElement("canvas");
@@ -106,7 +127,11 @@ async function resizeImage(
     context.drawImage(image.source, 0, 0, width, height);
     throwIfAborted(signal);
 
-    return canvasToBlob(canvas, mimeType, settings.quality);
+    return {
+      blob: await canvasToBlob(canvas, mimeType, settings.quality),
+      height,
+      width,
+    };
   } finally {
     image.close();
   }
@@ -118,9 +143,9 @@ export async function compressImage(
   signal?: AbortSignal,
 ): Promise<CompressResult> {
   const mimeType = getOutputMimeType(file, settings.outputFormat);
-  const resizedBlob = await resizeImage(file, settings, signal);
+  const resizedImage = await resizeImage(file, settings, signal);
   throwIfAborted(signal);
-  const resizedFile = new File([resizedBlob], file.name, {
+  const resizedFile = new File([resizedImage.blob], file.name, {
     type: mimeType,
     lastModified: file.lastModified,
   });
@@ -136,6 +161,8 @@ export async function compressImage(
 
   return {
     blob: compressedFile,
+    height: resizedImage.height,
     name: getCompressedFileName(file, mimeType),
+    width: resizedImage.width,
   };
 }

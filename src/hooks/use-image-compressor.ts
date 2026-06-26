@@ -151,7 +151,9 @@ export function useImageCompressor() {
           return {
             ...item,
             compressedBlob: undefined,
+            compressedHeight: undefined,
             compressedName: undefined,
+            compressedWidth: undefined,
             error: undefined,
             reduction: undefined,
             status: "queued",
@@ -199,7 +201,9 @@ export function useImageCompressor() {
                 return {
                   ...currentItem,
                   compressedBlob: result.blob,
+                  compressedHeight: result.height,
                   compressedName: result.name,
+                  compressedWidth: result.width,
                   reduction,
                   status: "done",
                 };

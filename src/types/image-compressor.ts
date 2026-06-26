@@ -14,7 +14,9 @@ export interface ImageItem {
   file: File;
   originalUrl: string;
   compressedBlob?: Blob;
+  compressedHeight?: number;
   compressedName?: string;
+  compressedWidth?: number;
   reduction?: number;
   status: CompressionStatus;
   error?: string;
