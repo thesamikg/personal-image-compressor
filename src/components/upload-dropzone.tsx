@@ -31,7 +31,7 @@ export function UploadDropzone({ onFilesSelected }: UploadDropzoneProps) {
   return (
     <section
       aria-label="Upload images"
-      className={`group relative flex min-h-[420px] overflow-hidden rounded-[28px] border p-6 transition duration-300 sm:min-h-[500px] sm:p-10 ${
+      className={`group relative flex min-h-[340px] overflow-hidden rounded-[28px] border p-6 transition duration-300 sm:min-h-[400px] sm:p-10 lg:min-h-[460px] ${
         isDragging
           ? "border-[#2f80ed] bg-[#eaf4ff] shadow-[0_24px_70px_rgba(47,128,237,0.18)]"
           : "border-[#dbe4ee] bg-[#edf7ff] shadow-[0_24px_70px_rgba(16,24,40,0.08)] hover:border-[#b9d7f4]"
